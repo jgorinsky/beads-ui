@@ -1,4 +1,6 @@
+import fs from 'node:fs';
 import { createServer } from 'node:http';
+import path from 'node:path';
 import { createApp } from './app.js';
 import { printServerUrl } from './cli/daemon.js';
 import { getConfig } from './config.js';
@@ -30,8 +32,9 @@ const log = debug('server');
 // Register the initial workspace (from cwd) so it appears in the workspace picker
 // even without the beads daemon running
 const db_info = resolveDbPath({ cwd: config.root_dir });
-if (db_info.exists) {
-  registerWorkspace({ path: config.root_dir, database: db_info.path });
+const has_beads_dir = fs.existsSync(path.join(config.root_dir, '.beads', 'metadata.json'));
+if (db_info.exists || has_beads_dir) {
+  registerWorkspace({ path: config.root_dir, database: db_info.path || path.join(config.root_dir, '.beads') });
 }
 
 // Watch the active beads DB and schedule subscription refresh for active lists

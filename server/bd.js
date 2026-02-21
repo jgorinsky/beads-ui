@@ -61,15 +61,15 @@ export function getBdBin() {
 export function runBd(args, options = {}) {
   const bin = getBdBin();
 
-  // Ensure a consistent DB by setting BEADS_DB environment variable
-  const db_path = resolveDbPath({
-    cwd: options.cwd || process.cwd(),
-    env: options.env || process.env
-  });
-  const env_with_db = {
-    ...(options.env || process.env),
-    BEADS_DB: db_path.path
-  };
+  // Only set BEADS_DB if a SQLite database actually exists.
+  // When the workspace uses Dolt backend, there is no *.db file and
+  // forcing BEADS_DB to a missing path overrides bd's own backend resolution.
+  const cwd = options.cwd || process.cwd();
+  const db_path = resolveDbPath({ cwd, env: options.env || process.env });
+  const env_with_db = { ...(options.env || process.env) };
+  if (db_path.exists) {
+    env_with_db.BEADS_DB = db_path.path;
+  }
 
   const spawn_opts = {
     cwd: options.cwd || process.cwd(),
